@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pneumonia Detection</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background: linear-gradient(135deg, #e0f7fa, #b2ebf2);
+        }
+
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            width: 600px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #00796b;
+        }
+
+        #result-highlight {
+            font-size: 24px;
+            font-weight: bold;
+            color: #004d40;
+            margin-top: 20px;
+        }
+
+        #image-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        img {
+            max-width: 45%;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        button {
+            background-color: #00796b;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #004d40;
+        }
+
+        #result-details {
+            margin-top: 20px;
+            padding: 10px;
+            background: #f1f1f1;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Pneumonia Detection</h1>
+        <form id="upload-form">
+            <input type="file" id="file-input" name="file" accept="image/*" hidden>
+            <button type="button" id="upload-btn">Upload Image</button>
+            <button type="submit" id="predict-btn" style="display: none;">Predict</button>
+        </form>
+        <div id="result-highlight" style="display: none;">Prediction: </div>
+        <div id="result-details"></div>
+        <div id="image-container" style="display: none;">
+            <img id="uploaded-image" alt="Uploaded Image">
+            <img id="predicted-mask" alt="Predicted Mask">
+        </div>
+    </div>
+
+    <script>
+        const uploadBtn = document.getElementById('upload-btn');
+        const fileInput = document.getElementById('file-input');
+        const uploadForm = document.getElementById('upload-form');
+        const predictBtn = document.getElementById('predict-btn');
+        const resultHighlight = document.getElementById('result-highlight');
+        const resultDetails = document.getElementById('result-details');
+        const imageContainer = document.getElementById('image-container');
+        const uploadedImage = document.getElementById('uploaded-image');
+        const predictedMask = document.getElementById('predicted-mask');
+
+        // Handle the upload button click
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // Show the Predict button after file selection
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                uploadBtn.style.display = 'none';
+                predictBtn.style.display = 'inline-block';
+            }
+        });
+
+        // Handle the Predict button submission
+        uploadForm.onsubmit = async function (e) {
+            e.preventDefault();
+
+            if (!fileInput.files.length) {
+                alert('Please upload an image first.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch('/predict', { method: 'POST', body: formData });
+
+                if (response.ok) {
+                    const data = await response.json();
+
+                    // Show prediction result
+                    resultHighlight.innerText = `Prediction: ${data.result}`;
+                    resultHighlight.style.display = 'block';
+
+                    // Show details only if pneumonia is detected
+                    if (data.result.toLowerCase() === 'pneumonia') {
+                        resultDetails.innerHTML = `Pneumonia Fraction: ${data.pneumonia_fraction.toFixed(2)}`;
+                        resultDetails.style.display = 'block';
+                    } else {
+                        resultDetails.style.display = 'none'; // Hide details if normal
+                    }
+
+                    // Display images
+                    uploadedImage.src = data.uploaded_image;
+                    predictedMask.src = data.predicted_mask;
+                    imageContainer.style.display = 'flex';
+
+                    // Hide the Predict button in the results display
+                    predictBtn.style.display = 'none';
+                } else {
+                    const errorData = await response.json();
+                    resultHighlight.innerText = `Error: ${errorData.error}`;
+                    resultHighlight.style.display = 'block';
+                }
+            } catch (error) {
+                resultHighlight.innerText = 'Error: Unable to process the image.';
+                resultHighlight.style.display = 'block';
+            }
+        };
+    </script>
+</body>
+</html>
